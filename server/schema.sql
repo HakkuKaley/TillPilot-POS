@@ -1,0 +1,37 @@
+CREATE TABLE IF NOT EXISTS staff (
+ id TEXT PRIMARY KEY, role TEXT NOT NULL CHECK(role IN ('Admin','Cashier')), hash TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS products (
+ sku TEXT PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, unit TEXT NOT NULL,
+ price INTEGER NOT NULL CHECK(price>0), stock INTEGER NOT NULL CHECK(stock>=0)
+);
+CREATE TABLE IF NOT EXISTS sales (
+ id TEXT PRIMARY KEY, staff_id TEXT NOT NULL REFERENCES staff(id), created TEXT NOT NULL,
+ method TEXT NOT NULL, subtotal INTEGER NOT NULL, discount INTEGER NOT NULL, tax INTEGER NOT NULL,
+ total INTEGER NOT NULL CHECK(total>=0), tender INTEGER NOT NULL CHECK(tender>=total)
+);
+CREATE TABLE IF NOT EXISTS items (
+ sale_id TEXT REFERENCES sales(id), sku TEXT REFERENCES products(sku), name TEXT NOT NULL,
+ price INTEGER NOT NULL, qty INTEGER NOT NULL CHECK(qty>0), PRIMARY KEY(sale_id,sku)
+);
+CREATE TABLE IF NOT EXISTS catalog (sku TEXT PRIMARY KEY REFERENCES products(sku), variant TEXT NOT NULL, cost INTEGER NOT NULL CHECK(cost>=0));
+CREATE TABLE IF NOT EXISTS contacts (id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS ledger (id TEXT PRIMARY KEY, created TEXT NOT NULL, staff_id TEXT NOT NULL REFERENCES staff(id), kind TEXT NOT NULL, contact TEXT REFERENCES contacts(id), sku TEXT REFERENCES products(sku), qty INTEGER, amount INTEGER NOT NULL, note TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS billing (sale_id TEXT PRIMARY KEY REFERENCES sales(id), customer TEXT REFERENCES contacts(id), cost INTEGER NOT NULL, header TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS refunds (sale_id TEXT PRIMARY KEY REFERENCES sales(id), staff_id TEXT NOT NULL REFERENCES staff(id), created TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY, store TEXT NOT NULL, pan TEXT NOT NULL, footer TEXT NOT NULL, rate INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS holds (id TEXT PRIMARY KEY, staff_id TEXT NOT NULL REFERENCES staff(id), payload TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS staff_profile (
+ staff_id TEXT PRIMARY KEY REFERENCES staff(id), name TEXT NOT NULL, active INTEGER NOT NULL CHECK(active IN (0,1))
+);
+CREATE TABLE IF NOT EXISTS item_cost (
+ sale_id TEXT NOT NULL, sku TEXT NOT NULL, cost INTEGER NOT NULL CHECK(cost>=0),
+ PRIMARY KEY(sale_id,sku), FOREIGN KEY(sale_id,sku) REFERENCES items(sale_id,sku)
+);
+CREATE TABLE IF NOT EXISTS return_lines (
+ request_id TEXT NOT NULL, sale_id TEXT NOT NULL, sku TEXT NOT NULL, staff_id TEXT NOT NULL REFERENCES staff(id),
+ created TEXT NOT NULL, qty INTEGER NOT NULL CHECK(qty>0), amount INTEGER NOT NULL CHECK(amount>=0),
+ tax INTEGER NOT NULL, cost INTEGER NOT NULL, PRIMARY KEY(request_id,sku),
+ FOREIGN KEY(sale_id,sku) REFERENCES items(sale_id,sku)
+);
+CREATE INDEX IF NOT EXISTS return_sale ON return_lines(sale_id,sku);

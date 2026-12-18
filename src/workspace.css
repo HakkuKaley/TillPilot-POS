@@ -1,0 +1,748 @@
+@reference "./style.css";
+
+@media screen {
+  .shell .workspace-sidebar,
+  .shell .workspace-header {
+    background: var(--color-background-primary-default);
+    border-color: var(--color-separator-border);
+    color: var(--color-text-primary);
+  }
+  .shell .workspace-sidebar {
+    overflow: visible;
+    border-right: 0;
+    border-inline-end: 1px solid var(--color-separator-border);
+  }
+  .workspace-navigation {
+    height: 100%;
+    margin: 0;
+    padding-block: calc(var(--spacing) * 2);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .workspace-sidebar > button {
+    flex-shrink: 0;
+    margin-block-start: calc(var(--spacing) * 2);
+  }
+  .workspace-sidebar button[data-slot="button"] > span {
+    flex: 1;
+    min-width: 0;
+    justify-content: space-between;
+    gap: calc(var(--spacing) * 1);
+    padding-inline: 0;
+  }
+  .shell .workspace-sidebar button[data-variant="ghost"]:not(.selected) {
+    color: var(--color-text-secondary);
+    background: transparent;
+  }
+  .shell .workspace-sidebar button[data-variant="ghost"]:not(.selected):hover {
+    background: var(--color-background-secondary-hover);
+  }
+  .shell .workspace-sidebar button[data-variant="ghost"].selected {
+    background: var(--color-background-secondary-default);
+    color: var(--color-text-primary);
+    box-shadow: inset 0 0 0 1px var(--color-border-button-default);
+  }
+  .dashboard .plot .recharts-cartesian-axis-tick-value {
+    fill: var(--color-text-secondary);
+  }
+  .workspace-dialog-content {
+    display: grid;
+    gap: calc(var(--spacing) * 2);
+  }
+  .workspace-dialog-content form {
+    gap: calc(var(--spacing) * 4);
+  }
+  .ledger-book .ledger-table-scroll {
+    outline-offset: -2px;
+  }
+  .ledger-book .bui-table {
+    border-collapse: collapse;
+  }
+  .ledger-book .bui-table th.numeric {
+    text-align: end;
+  }
+}
+
+/* Shared workspace surfaces and chart palette */
+:root,
+.dark {
+  --bg: var(--color-background-secondary-default);
+  --panel: var(--color-background-primary-default);
+  --ink: var(--color-text-primary);
+  --secondary: var(--color-text-secondary);
+  --muted: var(--color-text-tertiary);
+  --line: var(--color-separator-border);
+  --control: var(--color-border-button-hover);
+  --raised: var(--color-background-tertiary-default);
+  --tint: var(--color-button-ghost-background);
+  --primary: var(--color-button-ghost-foreground);
+  --indigo: var(--color-accent-600);
+  --chart: var(--color-chart-1-active);
+  --comparison: var(--color-chart-4-active);
+  --series-1: var(--color-chart-1-active);
+  --series-2: var(--color-chart-8-active);
+  --good: var(--color-status-green-text);
+  --warning: var(--color-status-yellow-text);
+  --credit: var(--color-status-yellow-text);
+  --returned: var(--color-text-error-primary);
+  --lift: var(--shadow-card);
+  --banner: var(--color-accent-900);
+}
+@media screen {
+  aside {
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+  }
+  aside .brand {
+    color: var(--ink);
+    font-weight: 720;
+  }
+  aside .brand i {
+    color: var(--indigo);
+    --mark-ink: white;
+  }
+  aside button[data-variant="ghost"] {
+    color: var(--secondary);
+    font-weight: 500;
+    border-radius: 10px;
+  }
+  aside button[data-variant="ghost"] svg {
+    color: var(--muted);
+  }
+  aside button[data-variant="ghost"]:hover {
+    background: var(--raised);
+    color: var(--ink);
+  }
+  aside button[data-variant="ghost"].selected,
+  aside button[data-variant="ghost"].selected:hover {
+    background: var(--tint);
+    color: var(--primary);
+    box-shadow: none;
+    font-weight: 650;
+  }
+  aside button[data-variant="ghost"].selected svg {
+    color: inherit;
+  }
+  aside button:focus-visible {
+    outline-color: var(--primary) !important;
+  }
+  .nav-section {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .nav-count {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--credit);
+    background: color-mix(in srgb, var(--series-2) 17%, transparent);
+    border-radius: 6px;
+    padding: 1px 7px;
+  }
+  header i,
+  .identity i {
+    border-radius: 50%;
+    background: var(--tint);
+    color: var(--primary);
+  }
+  header .business-date {
+    color: var(--secondary);
+  }
+  .page-title h1,
+  .register h1,
+  .login h1 {
+    @apply text-title-1-medium;
+  }
+  @media (max-width: 850px) {
+    .page-title h1,
+    .register h1,
+    .login h1 {
+      @apply text-title-2-medium;
+    }
+  }
+  h2 {
+    @apply text-title-3-semibold;
+  }
+  button[data-variant="default"],
+  .dark button[data-variant="default"] {
+    border-radius: 10px;
+    background: var(--gradient-button-primary-default);
+    color: var(--color-text-white);
+    box-shadow: var(--shadow-xs);
+  }
+  button[data-variant="default"]:hover,
+  .dark button[data-variant="default"]:hover {
+    background: var(--gradient-button-primary-hover);
+  }
+  [data-slot="input"],
+  [data-slot="native-select"],
+  button[data-variant="outline"] {
+    border-radius: 9px;
+  }
+  [data-slot="dialog-content"] {
+    border-radius: 20px;
+    padding: 26px;
+    border-color: var(--line);
+  }
+  [data-slot="dialog-content"] [data-slot="dialog-title"] {
+    font-size: 21px;
+    font-weight: 650;
+  }
+  [data-slot="dialog-content"] form {
+    gap: 16px;
+  }
+  [data-slot="dialog-content"] label {
+    font-weight: 550;
+  }
+  [data-slot="dialog-overlay"] {
+    background: color-mix(in srgb, var(--bg) 10%, #10162b99);
+  }
+  /* Analytics */
+  .metrics,
+  .ledger-summary {
+    background: none;
+    border: 0;
+    padding: 0;
+    gap: 16px;
+    overflow: visible;
+  }
+  .metrics button.metric,
+  .ledger-summary > div,
+  .ledger-summary > div + div,
+  .ledger-summary > div:first-child,
+  .ledger-book[data-slot],
+  .register [data-slot="card"],
+  .insights [data-slot="card"] {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: var(--lift);
+    border-radius: var(--radius-3xl);
+  }
+  .metrics button.metric,
+  .ledger-summary > div {
+    padding: 18px 20px;
+    min-width: 0;
+  }
+  .metric + .metric:before {
+    display: none;
+  }
+  .metrics button.metric {
+    margin: 0;
+    color: var(--secondary);
+    gap: 10px;
+  }
+  .metrics button.metric:hover {
+    border-color: var(--primary);
+    background: var(--panel);
+  }
+  .metrics button.metric > span,
+  .ledger-summary dt {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    font-weight: 550;
+    color: var(--secondary);
+  }
+  .metrics button.metric > span svg,
+  .ledger-summary dt svg,
+  .store-profile > svg {
+    width: 31px;
+    height: 31px;
+    flex: none;
+    padding: 7px;
+    border-radius: 9px;
+    stroke-width: 1.9;
+    color: var(--primary);
+    background: var(--tint);
+  }
+  .metrics button:nth-child(2) > span svg,
+  .ledger-summary > div:nth-child(2) svg {
+    color: var(--good);
+    background: color-mix(in srgb, var(--series-1) 14%, transparent);
+  }
+  .metrics button:last-child > span svg,
+  .ledger-summary > div:nth-child(3) svg {
+    color: var(--credit);
+    background: color-mix(in srgb, var(--series-2) 16%, transparent);
+  }
+  .metrics button:nth-child(3) > span svg {
+    color: var(--primary);
+    background: var(--tint);
+  }
+  .metrics button.primary-metric {
+    background: var(--indigo);
+    border-color: var(--indigo);
+  }
+  .metrics button.primary-metric:hover {
+    background: var(--banner);
+  }
+  .metrics button.primary-metric > span,
+  .metrics button.primary-metric small {
+    color: white;
+  }
+  .metrics button.primary-metric > span svg {
+    color: white;
+    background: #ffffff27;
+  }
+  .metrics button.metric small {
+    padding-top: 0;
+    border: 0;
+  }
+  .metrics .metric strong,
+  .ledger-summary dd {
+    font-weight: 620;
+    letter-spacing: -0.045em;
+  }
+  .ledger-summary dd {
+    margin-top: 12px;
+    overflow-wrap: anywhere;
+  }
+  .payment-ring {
+    width: 64px;
+    height: 64px;
+    transform: rotate(-90deg);
+  }
+  .payments .ranked {
+    gap: 13px;
+    margin-top: 15px;
+  }
+  .insights .track,
+  .insights .track div {
+    border-radius: 8px;
+  }
+  .insights .track {
+    background: var(--raised);
+  }
+  /* Record directories */
+  .ledger-book [data-slot="table-head"] {
+    background: var(--bg);
+    font-size: 12px;
+    letter-spacing: 0.015em;
+    font-weight: 600;
+    color: var(--secondary);
+    height: 42px;
+  }
+  .ledger-book tr > td {
+    padding-block: 14px;
+    border-color: var(--line);
+  }
+  .ledger-book tbody tr:hover,
+  .ledger-book tbody tr:focus-within {
+    background: color-mix(in srgb, var(--tint) 58%, transparent);
+  }
+  .identity,
+  .store-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .identity i {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+    font-weight: 600;
+    font-style: normal;
+  }
+  .identity i:before {
+    content: attr(data-initial);
+  }
+  tr:nth-child(even) .identity i {
+    color: var(--good);
+    background: color-mix(in srgb, var(--series-1) 14%, transparent);
+  }
+  .ledger-status[data-state="paid"] {
+    color: var(--good);
+  }
+  .ledger-status,
+  .stock-level:not([data-stock="normal"]) {
+    background: color-mix(in srgb, currentColor 9%, transparent);
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 550;
+  }
+  .ledger-book td button[data-slot] {
+    background: var(--tint);
+    color: var(--primary);
+    padding-inline: 10px;
+    border-radius: 8px;
+  }
+  .ledger-book td button[data-slot]:hover {
+    background: var(--raised);
+    color: var(--ink);
+  }
+  .store-profile {
+    padding-block: 24px;
+  }
+  .store-profile > svg {
+    width: 46px;
+    height: 46px;
+    padding: 11px;
+  }
+  .store-profile h2 {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  [data-page="Settings"] .ledger-book td {
+    padding-block: 21px;
+  }
+  [data-page="Reports"] .ledger-book tbody tr:last-child {
+    background: var(--tint);
+  }
+  /* Register */
+  .catalog-sheet .categories button[data-slot] {
+    border-radius: 20px;
+    background: var(--raised);
+    padding-inline: 13px;
+  }
+  .catalog-sheet .categories button.selected,
+  .catalog-sheet .categories button:hover {
+    background: var(--tint);
+    color: var(--primary);
+    box-shadow: inset 0 0 0 1px var(--primary);
+  }
+
+  .catalog-sheet {
+    container: catalog / inline-size;
+  }
+  .catalog-search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .catalog-search input {
+    flex: 1;
+    min-width: 0;
+  }
+  .catalog-search .segments {
+    width: 88px;
+    flex: none;
+  }
+  .catalog-search .segments button {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    text-align: center;
+    justify-content: center;
+    padding: 0 8px;
+    min-height: 36px;
+  }
+  .catalog-sheet .products button[data-slot] {
+    padding: 12px 8px;
+    gap: 12px;
+    box-shadow: none;
+    border-radius: 12px;
+    transition:
+      background-color 140ms var(--ease),
+      border-color 140ms var(--ease);
+  }
+  .catalog-sheet .products button[data-ordered="true"] {
+    background: var(--tint);
+    border-color: var(--primary);
+  }
+  .catalog-sheet .products button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -3px;
+  }
+  .catalog-sheet .product-head,
+  .dark .catalog-sheet .product-head {
+    padding: 0;
+    min-height: 20px;
+    background: none;
+    border: 0;
+    color: var(--secondary);
+  }
+  .catalog-sheet .product-category {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+    min-width: 0;
+  }
+  .catalog-sheet .product-category:before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    flex: none;
+    background: var(--tone);
+    border-radius: 50%;
+  }
+  .catalog-sheet .product-sku {
+    color: var(--muted);
+  }
+  .catalog-sheet .product-info {
+    padding: 0;
+    min-width: 0;
+  }
+  .catalog-sheet .product-info b {
+    font-size: 16px;
+    line-height: 20px;
+    letter-spacing: 0;
+  }
+  .catalog-sheet .product-info small {
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .catalog-sheet .product-foot {
+    padding: 12px 0 0;
+    gap: 4px;
+    border-top: var(--rule);
+    font-variant-numeric: tabular-nums;
+  }
+  .catalog-sheet .product-foot strong {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .catalog-sheet .product-add {
+    padding: 4px;
+    line-height: 20px;
+    font-weight: 600;
+  }
+  .products[data-layout="List"] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .catalog-sheet [data-layout="List"] button[data-slot] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(184px, 1fr);
+    grid-template-rows: auto;
+    align-items: center;
+    border-radius: 0;
+    border-color: transparent;
+    border-bottom-color: var(--line);
+    padding: 12px 8px;
+  }
+  .catalog-sheet
+    [data-layout="List"]
+    button[data-slot]:is(:hover, :focus-visible, [data-ordered="true"]) {
+    background: var(--tint);
+    border-radius: 8px;
+  }
+  .catalog-sheet [data-layout="List"] .product-foot {
+    padding: 0;
+    border: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 64px;
+    text-align: right;
+    gap: 12px;
+  }
+  .catalog-sheet [data-layout="List"] .product-add {
+    text-align: center;
+    min-width: 56px;
+  }
+  .catalog-sheet [data-layout="List"] .product-head {
+    justify-content: start;
+    gap: 8px;
+  }
+  .catalog-sheet [data-layout="List"] .product-sku {
+    margin: 0;
+  }
+  @container catalog (max-width: 580px) {
+    .catalog-sheet [data-layout="List"] button[data-slot] {
+      grid-template-columns: minmax(0, 1fr) minmax(92px, 34%);
+      grid-template-rows: auto auto;
+      gap: 4px 8px;
+      padding: 12px 4px;
+    }
+    .catalog-sheet [data-layout="List"] .product-foot {
+      grid-column: 2;
+      grid-row: 1/3;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .catalog-sheet [data-layout="List"] .product-foot strong {
+      font-size: 14px;
+    }
+    .catalog-sheet .product-foot strong {
+      font-size: 14px;
+    }
+    .catalog-sheet .product-add {
+      padding: 4px 6px;
+    }
+  }
+  @container catalog (max-width:420px) {
+    .catalog-search input::placeholder {
+      font-size: 12px;
+    }
+    .catalog-search {
+      gap: 8px;
+    }
+    .catalog-sheet [data-layout="Cards"] button[data-slot] {
+      padding: 8px;
+      gap: 8px;
+    }
+    .catalog-sheet .product-info b {
+      font-size: 15px;
+    }
+    .catalog-sheet .product-foot {
+      padding-top: 8px;
+    }
+  }
+
+  /* Checkout uses a single reading column for line prices, totals and change. */
+  .order-panel {
+    font-variant-numeric: tabular-nums;
+  }
+  .order-panel .order-heading {
+    gap: 8px;
+    padding-block: 10px;
+  }
+  .order-heading h2 {
+    font-weight: 620;
+    letter-spacing: -0.02em;
+  }
+  .order-heading small {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .order-panel .order-heading button[data-slot] {
+    border: 0;
+    background: var(--raised);
+    color: var(--secondary);
+    border-radius: 8px;
+    padding-inline: 10px;
+  }
+  .order-panel .order-heading button[data-slot]:hover:enabled,
+  .stepper button[data-slot]:hover {
+    background: var(--tint);
+    color: var(--primary);
+  }
+  .order-panel .order-item {
+    min-height: 48px;
+  }
+  .order-panel .order-item + .order-item {
+    border-color: color-mix(in srgb, var(--line) 58%, transparent);
+  }
+  .order-panel .stepper {
+    background: var(--raised);
+    border: 0;
+    font-weight: 550;
+  }
+  .order-panel .order-item strong,
+  .order-panel .order-summary p b,
+  .order-panel .payment-block p b {
+    font: inherit;
+    font-weight: 550;
+    color: var(--ink);
+  }
+  .order-panel .order-options,
+  .order-panel .payment-block {
+    background: var(--panel);
+    gap: 10px;
+  }
+  .order-panel [data-slot="label"] {
+    font-weight: 500;
+  }
+  .order-panel :is(input, select)[data-slot] {
+    background: var(--panel);
+    border-color: var(--control);
+    border-radius: 8px;
+    box-shadow: none;
+  }
+  .order-panel :is(input, select)[data-slot]:focus {
+    border-color: var(--primary);
+    outline: 2px solid var(--tint);
+  }
+  .order-panel [data-slot="native-select-icon"] {
+    opacity: 1;
+    color: var(--muted);
+  }
+  .order-panel .order-summary {
+    margin-inline: var(--pad);
+    padding: 12px;
+    background: var(--bg);
+    border: 0;
+    border-radius: 10px;
+  }
+  .order-panel .order-summary p,
+  .order-panel .payment-block p {
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .order-panel .order-summary .receipt-total {
+    padding-top: 8px;
+    border-top: 1px solid var(--control);
+    font-size: 15px;
+  }
+  .order-panel .order-summary .receipt-total span {
+    font-size: 22px;
+    font-weight: 620;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .order-panel .payment-block button.complete-order {
+    margin: 0;
+    box-shadow: none;
+  }
+  .order-panel .payment-block button.complete-order:disabled {
+    background: var(--raised);
+    color: var(--muted);
+    opacity: 1;
+  }
+  .order-panel .order-empty svg {
+    color: var(--secondary);
+  }
+  .order-panel .order-empty p {
+    font-size: 13px;
+  }
+  @media (min-width: 721px) {
+    .order-panel .order-lines {
+      height: clamp(96px, calc(100dvh - 576px), 264px);
+    }
+  }
+  .login .credentials .row {
+    border-radius: 12px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+  }
+  .login .brand {
+    font-weight: 720;
+  }
+  .paper-stage {
+    background: var(--banner);
+    border-radius: 26px;
+    margin: 18px;
+    align-self: stretch;
+  }
+  .paper-slip {
+    transform: rotate(-5deg);
+  }
+  @media (max-width: 1240px) {
+    .metrics button.metric,
+    .ledger-summary > div {
+      padding: 14px;
+    }
+    .metrics,
+    .ledger-summary {
+      gap: 10px;
+    }
+  }
+  @media (max-width: 600px) {
+    .metrics button.metric,
+    .ledger-summary > div {
+      padding: 12px;
+    }
+    .metrics button.metric > span,
+    .ledger-summary dt {
+      gap: 6px;
+      font-size: 12px;
+    }
+    .metrics button.metric > span svg,
+    .ledger-summary dt svg {
+      width: 24px;
+      height: 24px;
+      padding: 5px;
+      border-radius: 6px;
+    }
+    .metrics button.metric small {
+      font-size: 11px;
+    }
+    .ledger-summary dd {
+      margin-top: 6px;
+    }
+    [data-slot="dialog-content"] {
+      padding: 20px;
+    }
+  }
+}

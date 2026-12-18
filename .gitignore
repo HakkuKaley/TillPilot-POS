@@ -1,0 +1,13 @@
+node_modules/
+.npm-cache/
+dist/
+*.sqlite*
+.env
+work/
+outputs/
+.pgtest/
+*.log
+*.dump
+backups/
+.localpg/
+*.png

@@ -1,0 +1,166 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model billing {
+  sale_id  String    @id
+  customer String?
+  cost     Int
+  header   String
+  contacts contacts? @relation(fields: [customer], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  sales    sales     @relation(fields: [sale_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model catalog {
+  sku      String   @id
+  variant  String
+  cost     Int
+  products products @relation(fields: [sku], references: [sku], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model contacts {
+  id      String    @id
+  kind    String
+  name    String
+  phone   String
+  billing billing[]
+  ledger  ledger[]
+}
+
+model holds {
+  id       String @id
+  staff_id String
+  payload  String
+  staff    staff  @relation(fields: [staff_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model items {
+  sale_id      String
+  sku          String
+  name         String
+  price        Int
+  qty          Int
+  item_cost    item_cost?
+  sales        sales          @relation(fields: [sale_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  products     products       @relation(fields: [sku], references: [sku], onDelete: NoAction, onUpdate: NoAction)
+  return_lines return_lines[]
+
+  @@id([sale_id, sku])
+}
+
+model ledger {
+  id       String    @id
+  created  String
+  staff_id String
+  kind     String
+  contact  String?
+  sku      String?
+  qty      Int?
+  amount   Int
+  note     String
+  contacts contacts? @relation(fields: [contact], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  products products? @relation(fields: [sku], references: [sku], onDelete: NoAction, onUpdate: NoAction)
+  staff    staff     @relation(fields: [staff_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model products {
+  sku      String   @id
+  name     String
+  category String
+  unit     String
+  price    Int
+  stock    Int
+  catalog  catalog?
+  items    items[]
+  ledger   ledger[]
+}
+
+model refunds {
+  sale_id  String @id
+  staff_id String
+  created  String
+  sales    sales  @relation(fields: [sale_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  staff    staff  @relation(fields: [staff_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model sales {
+  id       String   @id
+  staff_id String
+  created  String
+  method   String
+  subtotal Int
+  discount Int
+  tax      Int
+  total    Int
+  tender   Int
+  billing  billing?
+  items    items[]
+  refunds  refunds?
+  staff    staff    @relation(fields: [staff_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model settings {
+  id     Int    @id
+  store  String
+  pan    String
+  footer String
+  rate   Int
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model staff {
+  id            String         @id
+  role          String
+  hash          String
+  holds         holds[]
+  ledger        ledger[]
+  refunds       refunds[]
+  return_lines  return_lines[]
+  sales         sales[]
+  staff_profile staff_profile?
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model item_cost {
+  sale_id String
+  sku     String
+  cost    Int
+  items   items  @relation(fields: [sale_id, sku], references: [sale_id, sku], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([sale_id, sku])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model return_lines {
+  request_id String
+  sale_id    String
+  sku        String
+  staff_id   String
+  created    String
+  qty        Int
+  amount     Int
+  tax        Int
+  cost       Int
+  items      items  @relation(fields: [sale_id, sku], references: [sale_id, sku], onDelete: NoAction, onUpdate: NoAction)
+  staff      staff  @relation(fields: [staff_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([request_id, sku])
+  @@index([sale_id, sku], map: "return_sale")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model staff_profile {
+  staff_id String @id
+  name     String
+  active   Int
+  staff    staff  @relation(fields: [staff_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
