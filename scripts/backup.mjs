@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, copyFileSync, constants } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 const [, , task, input, output] = process.argv;
-const pg = process.env.TILL_PG === "1";
+const pg = process.env.TILL_PG !== "0";
 const dir = "backups";
 mkdirSync(dir, { recursive: true });
 const file =

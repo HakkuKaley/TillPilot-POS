@@ -8,6 +8,14 @@ Open Start.cmd from the project root or run **npm.cmd run demo** and visit http:
 
 Stop Node with Ctrl+C. Run **npm.cmd run stop** afterwards to stop only the workspace PostgreSQL cluster.
 
+## Register a store
+
+After building, run **npm.cmd run store** from the project root. It creates or reopens the `tillpilot_store` database on the workspace PostgreSQL cluster. The demo uses a separate database. Set the `PORT` environment variable if 4318 is already in use. To use another store database, set `TILL_DB` to a name beginning with `tillpilot_`.
+
+Visit http://127.0.0.1:4318 and choose **Register store**. Enter the business name, your name, a unique account ID and a 6–12 digit PIN. Sign in with that account to add products in **Inventory**, configure the receipt in **Settings**, and create individual staff accounts in **Employees**. Store registration closes after the first administrator is created. Run **npm.cmd run store** again to reopen the same store. Existing SQLite stores remain separate.
+
+The store runs on this PC and records cash and Khata transactions locally. Electronic payment and refund options remain simulations.
+
 ## Fresh installation
 Use Windows, Node 26 and PostgreSQL 19. Set PG_BIN to the PostgreSQL bin directory if installed outside C:/Program Files/PostgreSQL/19/bin. Run from the workspace root.
 
@@ -20,7 +28,9 @@ Rebuild after frontend edits. Restart Node after server edits. Vite bundles asse
 
 The demo starts a private loopback PostgreSQL cluster on port 55482 in .localpg. Keep its generated password, backups and employee hashes private. SEED=1 creates 42 historical transactions for a fresh demo only. Opening inventory already reflects these transactions. Set SEED=0 before first launch to skip sample sales.
 
-For an existing PostgreSQL service, create a separate empty database owned by a development role and put TILL_PG=1 and DATABASE_URL=postgresql://USER:PASSWORD@127.0.0.1:5432/tillpilot on separate lines in a private .env file. URL-encode credentials. Use **npm.cmd start**. Without TILL_PG=1 this opens SQLite at demo.sqlite. To reuse a legacy SQLite file, stop the old server and copy the database to the root as demo.sqlite before starting. Datasets remain separate. Run one server per database.
+For an existing PostgreSQL service, create a separate empty database owned by the application role. Set `TILL_DEMO=0` and `DATABASE_URL=postgresql://USER:PASSWORD@127.0.0.1:5432/tillpilot` on separate lines in a private `.env` file, then use **npm.cmd start**. URL-encode credentials. PostgreSQL is the default database. Use **npm.cmd run sqlite** with `TILL_FILE` set to the SQLite filename when you need to reopen a legacy SQLite store. Run one app server per database.
+
+After building, run **npm.cmd run test:postgres** to check store registration and cash checkout in Chrome. The test creates a temporary PostgreSQL database and removes it after the run.
 
 ## Demonstration
 1. As admin, inspect sales and low stock. Open New sale and enter 1001 twice with Enter. Hold and resume.
@@ -37,7 +47,9 @@ Use trusted backup files only. Recovery always creates a new target. For workspa
     $env:TILL_DB='tillpilot_recovered'
     npm.cmd run demo
 
-For SQLite use **node scripts/backup.mjs backup** then **node scripts/backup.mjs restore backups/FILE.sqlite recovered.sqlite**. Set TILL_FILE to recovered.sqlite before launching. For external PostgreSQL use node --env-file=.env scripts/backup.mjs with backup or restore and a fresh tillpilot_ name. The role must have permission to create databases.
+To back up the registered store, set `TILL_DB=tillpilot_store` before running **npm.cmd run backup**. To open a recovered store, set `TILL_DB` to the recovery database name and run **npm.cmd run store**.
+
+For SQLite, set `TILL_PG=0` before using **node scripts/backup.mjs backup** or **node scripts/backup.mjs restore backups/FILE.sqlite recovered.sqlite**. Set `TILL_FILE` to the file you want to back up or launch. For external PostgreSQL use **node --env-file=.env scripts/backup.mjs** with backup or restore and a fresh `tillpilot_` name. The role must have permission to create databases.
 
 ## Project map
 - src and index.html contain React. server contains Express and the authoritative SQL. prisma contains the introspected model. scripts handles local operations.

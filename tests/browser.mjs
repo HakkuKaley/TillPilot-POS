@@ -186,7 +186,7 @@ try {
   await click("Expenses");
   await form("Add expense", { note: "Delivery", amount: "50" });
   await click("Employees");
-  await form("Add employee", { id: "sita", role: 1, pin: "5678" });
+  await form("Add employee", { name: "Sita", id: "sita", role: 1, pin: "5678" });
   const person = p.getByRole("row").filter({ hasText: "sita" });
   await person.getByText("Edit").click();
   await p.getByLabel("Display name").fill("Sita Lama");

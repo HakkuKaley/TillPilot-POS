@@ -1,6 +1,9 @@
 @reference "./style.css";
 
 @media screen {
+  .shell {
+    background: var(--workspace-canvas);
+  }
   .shell .workspace-sidebar,
   .shell .workspace-header {
     background: var(--color-background-primary-default);
@@ -31,19 +34,19 @@
     padding-inline: 0;
   }
   .shell .workspace-sidebar button[data-variant="ghost"]:not(.selected) {
-    color: var(--color-text-secondary);
+    color: var(--muted);
     background: transparent;
   }
   .shell .workspace-sidebar button[data-variant="ghost"]:not(.selected):hover {
     background: var(--color-background-secondary-hover);
   }
   .shell .workspace-sidebar button[data-variant="ghost"].selected {
-    background: var(--color-background-secondary-default);
-    color: var(--color-text-primary);
-    box-shadow: inset 0 0 0 1px var(--color-border-button-default);
+    background: var(--workspace-selection);
+    color: var(--workspace-accent-ink);
+    box-shadow: inset 0 0 0 1px var(--workspace-selection-border);
   }
   .dashboard .plot .recharts-cartesian-axis-tick-value {
-    fill: var(--color-text-secondary);
+    fill: var(--muted);
   }
   .workspace-dialog-content {
     display: grid;
@@ -51,6 +54,19 @@
   }
   .workspace-dialog-content form {
     gap: calc(var(--spacing) * 4);
+  }
+  .workspace-dialog-content form [data-slot="label"],
+  .login form [data-slot="label"] {
+    display: grid;
+    gap: 4px;
+  }
+  .workspace-header .workspace-icon {
+    background: transparent;
+    color: var(--muted);
+  }
+  .workspace-header .workspace-icon:hover {
+    background: var(--color-background-secondary-hover);
+    color: var(--color-text-primary);
   }
   .ledger-book .ledger-table-scroll {
     outline-offset: -2px;
@@ -61,6 +77,13 @@
   .ledger-book .bui-table th.numeric {
     text-align: end;
   }
+  .ledger-book .bui-table tbody tr:not(:last-child) {
+    border-color: var(--color-separator-border-strong);
+  }
+  .ledger-book .bui-table :is(td, th)[data-focus-visible] {
+    outline: 2px solid var(--color-border-focus-ring);
+    outline-offset: -2px;
+  }
 }
 
 /* Shared workspace surfaces and chart palette */
@@ -70,7 +93,18 @@
   --panel: var(--color-background-primary-default);
   --ink: var(--color-text-primary);
   --secondary: var(--color-text-secondary);
-  --muted: var(--color-text-tertiary);
+  --muted: color-mix(in srgb, var(--color-text-primary) 38%, var(--color-text-secondary));
+  --workspace-action: var(--color-accent-700);
+  --workspace-action-hover: var(--color-accent-800);
+  --workspace-action-text: var(--color-text-white);
+  --workspace-accent-ink: var(--color-accent-800);
+  --workspace-selection: var(--color-accent-50);
+  --workspace-selection-border: var(--color-accent-200);
+  --workspace-canvas: color-mix(in srgb, var(--color-accent-50) 28%, var(--color-background-secondary-default));
+  --workspace-table-heading: color-mix(in srgb, var(--color-accent-50) 62%, var(--color-background-primary-default));
+  --workspace-row-stripe: color-mix(in srgb, var(--workspace-table-heading) 35%, var(--color-background-primary-default));
+  --workspace-chart-line: var(--color-accent-600);
+  --workspace-return-ink: var(--color-status-rose-text);
   --line: var(--color-separator-border);
   --control: var(--color-border-button-hover);
   --raised: var(--color-background-tertiary-default);
@@ -87,6 +121,18 @@
   --returned: var(--color-text-error-primary);
   --lift: var(--shadow-card);
   --banner: var(--color-accent-900);
+}
+.dark {
+  --workspace-action: var(--color-accent-300);
+  --workspace-action-hover: var(--color-accent-200);
+  --workspace-action-text: var(--color-background-full);
+  --workspace-accent-ink: var(--color-accent-200);
+  --workspace-selection: color-mix(in srgb, var(--color-accent-950) 62%, var(--color-background-primary-default));
+  --workspace-selection-border: var(--color-accent-800);
+  --workspace-canvas: color-mix(in srgb, var(--color-accent-950) 12%, var(--color-background-secondary-default));
+  --workspace-table-heading: color-mix(in srgb, var(--color-accent-950) 23%, var(--color-background-secondary-default));
+  --workspace-chart-line: var(--color-accent-300);
+  --workspace-return-ink: var(--color-text-error-primary);
 }
 @media screen {
   aside {
@@ -146,7 +192,7 @@
     color: var(--primary);
   }
   header .business-date {
-    color: var(--secondary);
+    color: var(--muted);
   }
   .page-title h1,
   .register h1,
@@ -164,15 +210,15 @@
     @apply text-title-3-semibold;
   }
   button[data-variant="default"],
-  .dark button[data-variant="default"] {
+  button.workspace-primary {
     border-radius: 10px;
-    background: var(--gradient-button-primary-default);
-    color: var(--color-text-white);
-    box-shadow: var(--shadow-xs);
+    background: var(--workspace-action);
+    color: var(--workspace-action-text);
+    box-shadow: none;
   }
-  button[data-variant="default"]:hover,
-  .dark button[data-variant="default"]:hover {
-    background: var(--gradient-button-primary-hover);
+  button[data-variant="default"]:hover:enabled,
+  button.workspace-primary:hover:enabled {
+    background: var(--workspace-action-hover);
   }
   [data-slot="input"],
   [data-slot="native-select"],
@@ -197,138 +243,61 @@
   [data-slot="dialog-overlay"] {
     background: color-mix(in srgb, var(--bg) 10%, #10162b99);
   }
-  /* Analytics */
-  .metrics,
   .ledger-summary {
-    background: none;
-    border: 0;
+    display: flex;
+    gap: 0;
     padding: 0;
-    gap: 16px;
-    overflow: visible;
-  }
-  .metrics button.metric,
-  .ledger-summary > div,
-  .ledger-summary > div + div,
-  .ledger-summary > div:first-child,
-  .ledger-book[data-slot],
-  .register [data-slot="card"],
-  .insights [data-slot="card"] {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    box-shadow: var(--lift);
+    overflow: hidden;
     border-radius: var(--radius-3xl);
   }
-  .metrics button.metric,
   .ledger-summary > div {
-    padding: 18px 20px;
+    padding: 16px 24px;
     min-width: 0;
   }
-  .metric + .metric:before {
-    display: none;
+  .ledger-summary > div + div {
+    border-left: 0;
+    border-inline-start: 1px solid var(--color-separator-border-strong);
   }
-  .metrics button.metric {
-    margin: 0;
-    color: var(--secondary);
-    gap: 10px;
-  }
-  .metrics button.metric:hover {
-    border-color: var(--primary);
-    background: var(--panel);
-  }
-  .metrics button.metric > span,
   .ledger-summary dt {
-    display: flex;
-    gap: 9px;
-    align-items: center;
-    font-weight: 550;
-    color: var(--secondary);
+    @apply text-body-2-medium;
+    color: var(--muted);
   }
-  .metrics button.metric > span svg,
-  .ledger-summary dt svg,
-  .store-profile > svg {
-    width: 31px;
-    height: 31px;
-    flex: none;
-    padding: 7px;
-    border-radius: 9px;
-    stroke-width: 1.9;
-    color: var(--primary);
-    background: var(--tint);
-  }
-  .metrics button:nth-child(2) > span svg,
-  .ledger-summary > div:nth-child(2) svg {
-    color: var(--good);
-    background: color-mix(in srgb, var(--series-1) 14%, transparent);
-  }
-  .metrics button:last-child > span svg,
-  .ledger-summary > div:nth-child(3) svg {
-    color: var(--credit);
-    background: color-mix(in srgb, var(--series-2) 16%, transparent);
-  }
-  .metrics button:nth-child(3) > span svg {
-    color: var(--primary);
-    background: var(--tint);
-  }
-  .metrics button.primary-metric {
-    background: var(--indigo);
-    border-color: var(--indigo);
-  }
-  .metrics button.primary-metric:hover {
-    background: var(--banner);
-  }
-  .metrics button.primary-metric > span,
-  .metrics button.primary-metric small {
-    color: white;
-  }
-  .metrics button.primary-metric > span svg {
-    color: white;
-    background: #ffffff27;
-  }
-  .metrics button.metric small {
-    padding-top: 0;
-    border: 0;
-  }
-  .metrics .metric strong,
-  .ledger-summary dd {
-    font-weight: 620;
-    letter-spacing: -0.045em;
-  }
-  .ledger-summary dd {
-    margin-top: 12px;
+  .ledger-summary dd,
+  .ledger-summary > div:first-child dd {
+    @apply text-title-2-medium;
+    color: var(--color-text-primary);
+    margin-block-start: 4px;
+    font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
-  .payment-ring {
-    width: 64px;
-    height: 64px;
-    transform: rotate(-90deg);
+  .ledger-summary > div:first-child dd {
+    color: var(--workspace-accent-ink);
   }
-  .payments .ranked {
-    gap: 13px;
-    margin-top: 15px;
-  }
-  .insights .track,
-  .insights .track div {
-    border-radius: 8px;
-  }
-  .insights .track {
-    background: var(--raised);
+  .ledger-book[data-slot] {
+    border-radius: var(--radius-3xl);
+    box-shadow: none;
   }
   /* Record directories */
   .ledger-book [data-slot="table-head"] {
-    background: var(--bg);
-    font-size: 12px;
-    letter-spacing: 0.015em;
-    font-weight: 600;
-    color: var(--secondary);
-    height: 42px;
+    background: var(--workspace-table-heading);
+    @apply text-caption-1-semibold;
+    color: var(--muted);
+    height: 40px;
   }
   .ledger-book tr > td {
-    padding-block: 14px;
+    padding-block: 12px;
     border-color: var(--line);
+  }
+  .ledger-book td.reference,
+  .ledger-tools [role="radio"]:not([data-selected]) {
+    color: var(--muted);
+  }
+  .ledger-book tbody tr:nth-child(even) {
+    background: var(--workspace-row-stripe);
   }
   .ledger-book tbody tr:hover,
   .ledger-book tbody tr:focus-within {
-    background: color-mix(in srgb, var(--tint) 58%, transparent);
+    background: var(--workspace-selection);
   }
   .identity,
   .store-profile {
@@ -364,14 +333,27 @@
     font-weight: 550;
   }
   .ledger-book td button[data-slot] {
-    background: var(--tint);
-    color: var(--primary);
-    padding-inline: 10px;
+    background: transparent;
+    color: var(--muted);
+    padding-inline: 12px;
     border-radius: 8px;
   }
   .ledger-book td button[data-slot]:hover {
     background: var(--raised);
     color: var(--ink);
+  }
+  .ledger-status-text {
+    @apply text-body-2-medium;
+    color: var(--muted);
+  }
+  .ledger-status-text[data-state="credit"] {
+    color: var(--color-status-yellow-text);
+  }
+  .ledger-status-text[data-state="paid"] {
+    color: var(--color-status-lime-text);
+  }
+  .ledger-status-text[data-state="return"] {
+    color: var(--workspace-return-ink);
   }
   .store-profile {
     padding-block: 24px;
@@ -389,19 +371,36 @@
     padding-block: 21px;
   }
   [data-page="Reports"] .ledger-book tbody tr:last-child {
-    background: var(--tint);
+    background: var(--color-background-secondary-default);
+  }
+  [data-page="Reports"] .ledger-book tbody tr:last-child td {
+    border-block-start: 1px dashed var(--color-border-button-hover);
   }
   /* Register */
+  .register {
+    --register-meta: color-mix(in srgb, var(--color-text-primary) 44%, var(--color-text-secondary));
+  }
+  .register :is(.catalog-sheet, .order-panel)[data-slot="card"] {
+    box-shadow: none;
+  }
+  .catalog-sheet > .row small,
+  .catalog-search input::placeholder,
+  .order-panel input::placeholder,
+  .order-panel .order-empty p {
+    color: var(--register-meta);
+    opacity: 1;
+  }
   .catalog-sheet .categories button[data-slot] {
-    border-radius: 20px;
-    background: var(--raised);
-    padding-inline: 13px;
+    border-radius: var(--radius-lg);
+    background: transparent;
+    color: var(--register-meta);
+    padding-inline: calc(var(--spacing) * 3);
   }
   .catalog-sheet .categories button.selected,
   .catalog-sheet .categories button:hover {
-    background: var(--tint);
-    color: var(--primary);
-    box-shadow: inset 0 0 0 1px var(--primary);
+    background: var(--color-background-secondary-default);
+    color: var(--color-text-primary);
+    box-shadow: inset 0 0 0 1px var(--color-border-button-default);
   }
 
   .catalog-sheet {
@@ -430,20 +429,26 @@
     min-height: 36px;
   }
   .catalog-sheet .products button[data-slot] {
-    padding: 12px 8px;
-    gap: 12px;
+    padding: 12px;
+    gap: 8px;
     box-shadow: none;
-    border-radius: 12px;
+    border-radius: var(--radius-xl);
+    border-color: var(--color-separator-border);
     transition:
       background-color 140ms var(--ease),
       border-color 140ms var(--ease);
   }
+  .catalog-sheet .products button[data-slot]:hover:enabled {
+    background: var(--color-background-primary-hover);
+    border-color: var(--color-border-button-default);
+  }
   .catalog-sheet .products button[data-ordered="true"] {
-    background: var(--tint);
-    border-color: var(--primary);
+    background: var(--color-background-secondary-default);
+    border-color: var(--color-border-button-hover);
+    box-shadow: inset 0 0 0 1px var(--color-border-button-default);
   }
   .catalog-sheet .products button:focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--color-border-focus-ring);
     outline-offset: -3px;
   }
   .catalog-sheet .product-head,
@@ -455,40 +460,32 @@
     color: var(--secondary);
   }
   .catalog-sheet .product-category {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 500;
+    @apply text-caption-1-medium;
+    color: var(--register-meta);
     min-width: 0;
   }
-  .catalog-sheet .product-category:before {
-    content: "";
-    width: 8px;
-    height: 8px;
-    flex: none;
-    background: var(--tone);
-    border-radius: 50%;
-  }
   .catalog-sheet .product-sku {
-    color: var(--muted);
+    color: var(--register-meta);
   }
   .catalog-sheet .product-info {
     padding: 0;
     min-width: 0;
   }
   .catalog-sheet .product-info b {
-    font-size: 16px;
-    line-height: 20px;
-    letter-spacing: 0;
+    @apply text-body-medium;
   }
   .catalog-sheet .product-info small {
     font-size: 12px;
     line-height: 16px;
+    color: var(--register-meta);
+  }
+  .catalog-sheet .product-info .stock-alert {
+    color: var(--color-status-yellow-text);
   }
   .catalog-sheet .product-foot {
-    padding: 12px 0 0;
+    padding: 8px 0 0;
     gap: 4px;
-    border-top: var(--rule);
+    border-top: 1px solid var(--color-separator-border);
     font-variant-numeric: tabular-nums;
   }
   .catalog-sheet .product-foot strong {
@@ -496,9 +493,14 @@
     font-weight: 600;
   }
   .catalog-sheet .product-add {
-    padding: 4px;
-    line-height: 20px;
-    font-weight: 600;
+    @apply text-caption-1-medium;
+    padding: 4px 0;
+    background: transparent;
+    color: var(--register-meta);
+  }
+  .catalog-sheet .products button[data-slot]:is(:hover, :focus-visible, [data-ordered="true"]) .product-add {
+    background: transparent;
+    color: var(--color-text-primary);
   }
   .products[data-layout="List"] {
     grid-template-columns: minmax(0, 1fr);
@@ -516,7 +518,7 @@
   .catalog-sheet
     [data-layout="List"]
     button[data-slot]:is(:hover, :focus-visible, [data-ordered="true"]) {
-    background: var(--tint);
+    background: var(--color-background-secondary-default);
     border-radius: 8px;
   }
   .catalog-sheet [data-layout="List"] .product-foot {
@@ -586,27 +588,26 @@
   }
   .order-panel .order-heading {
     gap: 8px;
-    padding-block: 10px;
+    padding-block: 8px;
   }
   .order-heading h2 {
-    font-weight: 620;
-    letter-spacing: -0.02em;
+    @apply text-body-medium;
   }
   .order-heading small {
     font-size: 12px;
-    color: var(--muted);
+    color: var(--register-meta);
   }
   .order-panel .order-heading button[data-slot] {
     border: 0;
     background: var(--raised);
-    color: var(--secondary);
+    color: var(--register-meta);
     border-radius: 8px;
-    padding-inline: 10px;
+    padding-inline: 12px;
   }
   .order-panel .order-heading button[data-slot]:hover:enabled,
   .stepper button[data-slot]:hover {
-    background: var(--tint);
-    color: var(--primary);
+    background: var(--color-background-secondary-hover);
+    color: var(--color-text-primary);
   }
   .order-panel .order-item {
     min-height: 48px;
@@ -619,6 +620,12 @@
     border: 0;
     font-weight: 550;
   }
+  .order-panel .stepper button[data-slot]:enabled {
+    color: var(--register-meta);
+  }
+  .order-panel .stepper button[data-slot]:hover:enabled {
+    color: var(--color-text-primary);
+  }
   .order-panel .order-item strong,
   .order-panel .order-summary p b,
   .order-panel .payment-block p b {
@@ -629,10 +636,11 @@
   .order-panel .order-options,
   .order-panel .payment-block {
     background: var(--panel);
-    gap: 10px;
+    gap: 8px;
   }
   .order-panel [data-slot="label"] {
-    font-weight: 500;
+    @apply text-caption-1-medium;
+    color: var(--register-meta);
   }
   .order-panel :is(input, select)[data-slot] {
     background: var(--panel);
@@ -640,48 +648,52 @@
     border-radius: 8px;
     box-shadow: none;
   }
-  .order-panel :is(input, select)[data-slot]:focus {
-    border-color: var(--primary);
-    outline: 2px solid var(--tint);
+  .order-panel :is(input, select)[data-slot]:focus-visible {
+    border-color: var(--color-border-focus-ring);
+    outline: 2px solid var(--color-border-focus-ring);
+    outline-offset: 1px;
   }
   .order-panel [data-slot="native-select-icon"] {
     opacity: 1;
-    color: var(--muted);
+    color: var(--register-meta);
   }
   .order-panel .order-summary {
     margin-inline: var(--pad);
     padding: 12px;
     background: var(--bg);
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--radius-xl);
   }
   .order-panel .order-summary p,
   .order-panel .payment-block p {
-    font-size: 13px;
-    line-height: 20px;
+    @apply text-body-2-regular;
+    color: var(--register-meta);
   }
   .order-panel .order-summary .receipt-total {
     padding-top: 8px;
-    border-top: 1px solid var(--control);
-    font-size: 15px;
+    border-top: 1px dashed var(--color-border-button-hover);
+    @apply text-body-medium;
   }
   .order-panel .order-summary .receipt-total span {
-    font-size: 22px;
-    font-weight: 620;
-    color: var(--ink);
+    @apply text-title-2-medium;
+    color: var(--workspace-accent-ink);
     font-variant-numeric: tabular-nums;
   }
   .order-panel .payment-block button.complete-order {
     margin: 0;
     box-shadow: none;
   }
+  .order-panel .payment-block button.complete-order:enabled {
+    background: var(--workspace-action);
+    color: var(--workspace-action-text);
+  }
+  .order-panel .payment-block button.complete-order:hover:enabled {
+    background: var(--workspace-action-hover);
+  }
   .order-panel .payment-block button.complete-order:disabled {
     background: var(--raised);
-    color: var(--muted);
+    color: var(--register-meta);
     opacity: 1;
-  }
-  .order-panel .order-empty svg {
-    color: var(--secondary);
   }
   .order-panel .order-empty p {
     font-size: 13px;
@@ -697,49 +709,37 @@
     border: 1px solid var(--line);
   }
   .login .brand {
-    font-weight: 720;
+    @apply text-title-3-semibold;
+    margin-block-end: 24px;
   }
   .paper-stage {
-    background: var(--banner);
-    border-radius: 26px;
-    margin: 18px;
+    background: var(--workspace-table-heading);
+    border: 1px solid var(--color-border-button-default);
+    border-radius: var(--radius-3xl);
+    margin: 16px;
     align-self: stretch;
   }
   .paper-slip {
     transform: rotate(-5deg);
+    box-shadow: var(--shadow-md);
   }
   @media (max-width: 1240px) {
-    .metrics button.metric,
     .ledger-summary > div {
-      padding: 14px;
-    }
-    .metrics,
-    .ledger-summary {
-      gap: 10px;
+      padding: 16px;
     }
   }
   @media (max-width: 600px) {
-    .metrics button.metric,
+    .ledger-summary {
+      display: grid;
+    }
     .ledger-summary > div {
       padding: 12px;
     }
-    .metrics button.metric > span,
-    .ledger-summary dt {
-      gap: 6px;
-      font-size: 12px;
+    .ledger-summary > div:nth-child(2) {
+      border-inline-start: 0;
     }
-    .metrics button.metric > span svg,
-    .ledger-summary dt svg {
-      width: 24px;
-      height: 24px;
-      padding: 5px;
-      border-radius: 6px;
-    }
-    .metrics button.metric small {
-      font-size: 11px;
-    }
-    .ledger-summary dd {
-      margin-top: 6px;
+    .ledger-summary > div:not(:first-child) dd {
+      @apply text-title-3-semibold;
     }
     [data-slot="dialog-content"] {
       padding: 20px;

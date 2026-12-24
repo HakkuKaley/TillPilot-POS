@@ -709,7 +709,6 @@ kbd {
   margin-top: 0;
 }
 .products button[data-slot] {
-  --tone: #677387;
   display: grid;
   grid-template-rows: auto 1fr auto;
   grid-template-columns: minmax(0, 1fr);
@@ -741,12 +740,6 @@ kbd {
   padding-block: 8px;
   flex-wrap: wrap;
   gap: 4px 8px;
-  background: color-mix(in srgb, var(--tone) 13%, var(--panel));
-  color: color-mix(in srgb, var(--tone) 61%, black);
-}
-.dark .product-head {
-  background: color-mix(in srgb, var(--tone) 22%, var(--panel));
-  color: color-mix(in srgb, var(--tone) 36%, white);
 }
 .product-category {
   font-size: 12px;
@@ -1345,10 +1338,6 @@ kbd {
   align-items: center;
   color: var(--muted);
   gap: 8px;
-}
-.order-empty svg.lucide {
-  width: 24px;
-  height: 24px;
 }
 .order-item {
   display: grid;

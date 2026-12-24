@@ -11,8 +11,11 @@ import { PrismaClient } from "@prisma/client";
 import { readFileSync } from "node:fs";
 import { randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-const pg = process.env.TILL_PG === "1",
+const pg = process.env.TILL_PG !== "0" && !process.argv.includes("--sqlite"),
+  demo = process.env.TILL_DEMO !== "0",
   port = Number(process.env.PORT || 4317);
+if (pg && !process.env.DATABASE_URL)
+  throw Error("Set DATABASE_URL for PostgreSQL or run npm run store for local setup");
 const db = pg
   ? new PrismaClient()
   : new DatabaseSync(process.env.TILL_FILE || "demo.sqlite");
@@ -59,25 +62,25 @@ function num(n, min = 0, max = 999999999) {
 
 const str = z.string().trim().min(1).max(100),
   optional = z.string().trim().max(100).default("");
+const accountId = z.string().trim().toLowerCase().regex(/^[a-z0-9_-]{3,30}$/);
+const pinCode = z.string().regex(/^\d{4,12}$/);
+const storeRegistration = z.object({
+  id: accountId,
+  name: str,
+  store: str,
+  pin: pinCode.min(6),
+  confirmPin: pinCode.min(6),
+});
 const hash = (pin, salt) => scryptSync(pin, salt, 32).toString("hex");
 async function employee(run, id, role, pin) {
   const salt = randomUUID();
   await run(
     "INSERT INTO staff VALUES (?,?,?)",
-    z
-      .string()
-      .regex(/^[a-z0-9_-]{3,30}$/)
-      .parse(id),
+    accountId.parse(id),
     z.enum(["Admin", "Cashier"]).parse(role),
     salt +
       ":" +
-      hash(
-        z
-          .string()
-          .regex(/^\d{4,12}$/)
-          .parse(pin),
-        salt,
-      ),
+      hash(pinCode.parse(pin), salt),
   );
 }
 function validateCart(b, products) {
@@ -119,11 +122,11 @@ await atomic(async ({ run, all }) => {
   if (!(await all("SELECT * FROM settings")).length)
     await run(
       "INSERT INTO settings VALUES (1,?,?,?,0)",
-      "Sajha Mart · Lalitpur",
+      demo ? "Sajha Mart · Lalitpur" : "New store",
       "",
       "Thank you for shopping with us!",
     );
-  if ((await all("SELECT id FROM staff")).length) return;
+  if (!demo || (await all("SELECT id FROM staff LIMIT 1")).length) return;
   await employee(run, "admin", "Admin", "2468");
   await employee(run, "cashier", "Cashier", "1357");
   const seed = [
@@ -235,12 +238,27 @@ async function balance(all, party) {
   );
 }
 async function api(path, b, key, res, { run, all }) {
+  const setupOpen = async () =>
+    !demo && !(await all("SELECT id FROM staff LIMIT 1")).length;
+  if (path === "registration") return { available: await setupOpen(), demo };
+  if (path === "register") {
+    check(await setupOpen(), "Store registration is closed");
+    const { id, name, store, pin, confirmPin } = storeRegistration.parse(b);
+    check(pin === confirmPin, "PINs do not match");
+    await employee(run, id, "Admin", pin);
+    await run("INSERT INTO staff_profile VALUES (?,?,1)", id, name);
+    await run("UPDATE settings SET store=? WHERE id=1", store);
+    return { registered: true };
+  }
   if (path === "session" && !sessions.has(key)) return null;
   if (path === "login") {
+    const loginId = accountId.safeParse(b.id);
+    const pin = pinCode.safeParse(b.pin);
+    check(loginId.success && pin.success, "Incorrect account or PIN");
     const a = (
       await all(
         "SELECT * FROM staff WHERE id=? AND NOT EXISTS(SELECT 1 FROM staff_profile WHERE staff_id=staff.id AND active=0)",
-        str.parse(b.id),
+        loginId.data,
       )
     )[0];
     const [salt, digest] = a?.hash.includes(":")
@@ -250,10 +268,11 @@ async function api(path, b, key, res, { run, all }) {
       a &&
         timingSafeEqual(
           Buffer.from(digest, "hex"),
-          Buffer.from(hash(String(b.pin), salt), "hex"),
+          Buffer.from(hash(pin.data, salt), "hex"),
         ),
       "Incorrect account or PIN",
     );
+    sessions.delete(key);
     key = randomUUID();
     sessions.set(key, a.id);
     res.cookie("sid", key, { httpOnly: true, sameSite: "strict" });
@@ -295,9 +314,17 @@ async function api(path, b, key, res, { run, all }) {
     return b.contact;
   };
   switch (path) {
-    case "employee":
-      await employee(run, b.id, b.role, b.pin);
+    case "employee": {
+      const account = accountId.parse(b.id);
+      const name = b.name === undefined ? account : str.parse(b.name);
+      check(
+        !(await all("SELECT id FROM staff WHERE id=?", account)).length,
+        "Account ID is already in use",
+      );
+      await employee(run, account, b.role, b.pin);
+      await run("INSERT INTO staff_profile VALUES (?,?,1)", account, name);
       break;
+    }
     case "editEmployee": {
       const target = str.parse(b.id);
       const person = (await all(staffSQL + " WHERE s.id=?", target))[0];
@@ -315,13 +342,7 @@ async function api(path, b, key, res, { run, all }) {
           "UPDATE staff SET hash=? WHERE id=?",
           salt +
             ":" +
-            hash(
-              z
-                .string()
-                .regex(/^\d{4,12}$/)
-                .parse(pin),
-              salt,
-            ),
+            hash(pinCode.parse(pin), salt),
           target,
         );
       }
@@ -411,7 +432,11 @@ async function api(path, b, key, res, { run, all }) {
       if (path === "Purchase" || path === "restock") {
         sku = str.parse(b.sku);
         qty = num(b.qty, 1, 99999);
-        check((await all("SELECT sku FROM products WHERE sku=?", sku)).length);
+        const product = (
+          await all("SELECT stock FROM products WHERE sku=?", sku)
+        )[0];
+        check(product, "Unknown SKU");
+        num(product.stock + qty);
         await run("UPDATE products SET stock=stock+? WHERE sku=?", qty, sku);
         if (path === "Purchase") {
           party = await contact("Supplier");
@@ -583,7 +608,14 @@ async function api(path, b, key, res, { run, all }) {
     }
     case "checkout": {
       check(z.uuid().safeParse(b.id).success);
-      if (!(await all("SELECT id FROM sales WHERE id=?", b.id)).length) {
+      const existing = (
+        await all("SELECT staff_id FROM sales WHERE id=?", b.id)
+      )[0];
+      check(
+        !existing || existing.staff_id === id,
+        "Sale reference is already in use",
+      );
+      if (!existing) {
         check(
           [
             "Cash",
@@ -660,20 +692,24 @@ async function api(path, b, key, res, { run, all }) {
       }
       return { sale: b.id };
     }
-    case "receipt":
+    case "receipt": {
+      const saleId = str.parse(b.id);
+      const sale = (
+        await all(
+          "SELECT s.*,b.header FROM sales s LEFT JOIN billing b ON b.sale_id=s.id WHERE s.id=?",
+          saleId,
+        )
+      )[0];
+      check(sale, "Receipt not found");
       return {
-        sale: (
-          await all(
-            "SELECT s.*,b.header FROM sales s LEFT JOIN billing b ON s.id=b.sale_id WHERE s.id=?",
-            str.parse(b.id),
-          )
-        )[0],
-        items: (await all(itemSQL, b.id)).map(({ unit_cost, ...item }) => item),
+        sale,
+        items: (await all(itemSQL, saleId)).map(({ unit_cost, ...item }) => item),
         returns: await all(
           "SELECT request_id,sku,staff_id,created,qty,amount,tax FROM return_lines WHERE sale_id=? ORDER BY created",
-          b.id,
+          saleId,
         ),
       };
+    }
     case "session":
     case "state":
     case "login":

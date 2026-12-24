@@ -1,38 +1,3 @@
-import { Chip } from "@/components/base/badges/chip";
-import {
-  Wallet,
-  Users,
-  ReceiptText,
-  Boxes,
-  Tags,
-  PackageX,
-  UserRoundCheck,
-  UserRoundX,
-  Truck,
-  ChartNoAxesCombined,
-  ListChecks,
-  Undo2,
-} from "lucide-react";
-const summaryIcons: Record<string, typeof Wallet> = {
-  Products: Boxes,
-  Categories: Tags,
-  "Out of stock": PackageX,
-  "Active staff": UserRoundCheck,
-  Inactive: UserRoundX,
-  Accounts: Users,
-  Customers: Users,
-  Receipts: ReceiptText,
-  Returned: Undo2,
-  Suppliers: Truck,
-  Entries: ListChecks,
-  "Purchase entries": ListChecks,
-  "Gross profit": ChartNoAxesCombined,
-  "Net profit": ChartNoAxesCombined,
-};
-function SummaryIcon({ label }: { label: string }) {
-  const Icon = summaryIcons[label] ?? Wallet;
-  return <Icon aria-hidden="true" />;
-}
 import { type State, money, sum, profit } from "./model";
 
 type Detail = [string, string | number];
@@ -98,10 +63,7 @@ export function LedgerSummary({ page, data }: { page: string; data: State }) {
     <dl className="ledger-summary" aria-label="Store totals">
       {details.map(([label, value]) => (
         <div key={label}>
-          <dt>
-            <SummaryIcon label={label} />
-            {label}
-          </dt>
+          <dt>{label}</dt>
           <dd>{value}</dd>
         </div>
       ))}
@@ -119,12 +81,17 @@ export function SaleStatus({ sale }: { sale: State["sales"][number] }) {
         ? "Credit"
         : "Paid";
   return (
-    <Chip
-      color={
-        sale.refunded || sale.returnedQty ? "rose" : credit ? "yellow" : "lime"
+    <span
+      className="ledger-status-text"
+      data-state={
+        sale.refunded || sale.returnedQty
+          ? "return"
+          : credit
+            ? "credit"
+            : "paid"
       }
     >
       {label}
-    </Chip>
+    </span>
   );
 }

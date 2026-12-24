@@ -71,6 +71,8 @@ try {
   assert.equal((await post("receipt", { id: sale.id })).items[0].qty, 2);
   await post("refund", { id: sale.id }, 400);
   await post("login", { id: "admin", pin: "2468" });
+  await post("receipt", { id: randomUUID() }, 400);
+  await post("checkout", sale, 400);
   assert.equal(
     (await post("refund", { id: sale.id })).products.find((p) => p.sku === "A")
       .stock,
@@ -135,7 +137,10 @@ try {
     (await post("discard", { id: held.holds[0].id })).holds.length,
     0,
   );
-  await post("employee", { id: "mira", role: "Cashier", pin: "3456" });
+  const employee = { id: "mira", name: "Mira", role: "Cashier", pin: "3456" };
+  const employees = (await post("employee", employee)).staff;
+  assert.equal(employees.find((person) => person.id === "mira").name, "Mira");
+  await post("employee", { ...employee, id: "MIRA" }, 400);
   assert.equal(
     (await post("settings", { store: "Kathmandu", rate: 1300 })).settings.rate,
     1300,
@@ -162,6 +167,7 @@ try {
   };
   await post("Edit product", update, 400);
   const old = cookie;
+  cookie = "";
   await post("login", { id: "admin", pin: "2468" });
   const own = { ...profile, id: "admin", role: "Admin" };
   await post("editEmployee", own, 400);
@@ -179,6 +185,7 @@ try {
     pin: "8796",
   });
   await post("login", { id: "mira", pin: "3456" }, 400);
+  cookie = "";
   const promoted = await post("login", { id: "mira", pin: "8796" });
   assert.equal(promoted.role, "Admin");
   assert.equal(promoted.staff.find((x) => x.id === "mira").name, "Mira Rai");

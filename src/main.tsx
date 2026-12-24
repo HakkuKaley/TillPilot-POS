@@ -6,6 +6,19 @@ import {
 } from "@/components/base/buttons/button";
 import { DirectionProvider } from "@/components/foundations/direction/direction";
 import {
+  DateRangePicker,
+  DateRangePickerCalendar,
+  DateRangePickerClear,
+  DateRangePickerContent,
+  DateRangePickerFooter,
+  DateRangePickerGrid,
+  DateRangePickerHeader,
+  DateRangePickerSelection,
+  DateRangePickerTrigger,
+  type DateRange,
+} from "@/components/ui/date-range-picker";
+import { today } from "@internationalized/date";
+import {
   ScrollFade,
   useScrollFade,
 } from "@/components/foundations/scroll-fade/scroll-fade";
@@ -17,14 +30,18 @@ import {
   RiCalendarLine,
   RiContactsLine,
   RiDashboardLine,
+  RiDownloadLine as Download,
   RiGroupLine,
   RiLayoutLeftLine,
   RiLogoutBoxRLine,
   RiMoonLine,
+  RiPrinterLine as Printer,
   RiQrScan2Line,
   RiReceiptLine,
+  RiSearchLine as Search,
   RiSettings3Line,
   RiSunLine,
+  RiStore2Line as Store,
   RiTruckLine,
   RiWallet3Line,
 } from "@remixicon/react";
@@ -32,6 +49,7 @@ import { cx } from "@/utils/cx";
 import { SampleReceipt } from "./sample-receipt";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/base/input/label";
+import { Input as AccountInput } from "@/components/base/input/input";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Refund, EditEmployee } from "./actions";
@@ -45,7 +63,6 @@ import {
   TableCell,
 } from "@/components/base/table/table";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
-import { Chip } from "@/components/base/badges/chip";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Toaster } from "@/components/ui/sonner";
 import { toast as notify } from "sonner";
@@ -53,15 +70,6 @@ import { Tooltip, TooltipTrigger } from "@/components/base/tooltip/tooltip";
 import { Button as AriaButton } from "react-aria-components";
 import { useState, useEffect, type ReactNode, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  Moon,
-  Sun,
-  Plus,
-  Printer,
-  Download,
-  Search,
-  Store,
-} from "lucide-react";
 import { LedgerSummary, SaleStatus } from "./ledger";
 import "@fontsource-variable/inter";
 import "./style.css";
@@ -73,6 +81,7 @@ import {
   type Receipt,
   money,
   date,
+  day,
   profit,
   sum,
   title,
@@ -80,6 +89,85 @@ import {
 import { Dashboard } from "./dashboard";
 import { Register } from "./register";
 import { Button } from "./components/ui/button";
+const salesPeriods = ["All time", "Today", "Last 7 days", "Last month"] as const;
+type SalesPeriod = (typeof salesPeriods)[number] | Required<DateRange>;
+
+function salesDateRange(period: SalesPeriod) {
+  if (typeof period !== "string") return period;
+  if (period === "All time") return null;
+  const end = today("Asia/Kathmandu");
+  if (period === "Today") {
+    const businessDay = end.toString();
+    return { from: businessDay, to: businessDay };
+  }
+  const start =
+    period === "Last 7 days"
+      ? end.subtract({ days: 6 })
+      : end.subtract({ months: 1 }).add({ days: 1 });
+  return { from: start.toString(), to: end.toString() };
+}
+
+function SalesDatePicker({
+  value,
+  onApply,
+}: {
+  value: Required<DateRange> | null;
+  onApply: (range: Required<DateRange> | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<DateRange | null>(null);
+  const businessDay = today("Asia/Kathmandu").toString();
+  const canApply = draft ? Boolean(draft.to) : value !== null;
+
+  return (
+    <DateRangePicker
+      label="Sales date range"
+      currentDate={businessDay}
+      max={businessDay}
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setDraft(value);
+        setOpen(next);
+      }}
+      value={open ? draft : value}
+      onValueChange={setDraft}
+    >
+      <DateRangePickerTrigger
+        placeholder="Custom dates"
+        variant={value ? "primary" : "secondary"}
+      />
+      <DateRangePickerContent>
+        <DateRangePickerCalendar className="w-full rounded-none border-0">
+          <DateRangePickerHeader />
+          <DateRangePickerGrid />
+          <DateRangePickerFooter className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <DateRangePickerSelection />
+              <DateRangePickerClear />
+            </div>
+            <div className="flex justify-end gap-2">
+              <BoardButton size="small" variant="secondary" onClick={() => setOpen(false)}>
+                Cancel
+              </BoardButton>
+              <BoardButton
+                size="small"
+                disabled={!canApply}
+                onClick={() => {
+                  if (draft && !draft.to) return;
+                  onApply(draft?.to ? { from: draft.from, to: draft.to } : null);
+                  setOpen(false);
+                }}
+              >
+                Apply
+              </BoardButton>
+            </div>
+          </DateRangePickerFooter>
+        </DateRangePickerCalendar>
+      </DateRangePickerContent>
+    </DateRangePicker>
+  );
+}
+
 const pages = [
   ["Dashboard", RiDashboardLine],
   ["Point of sale", RiQrScan2Line],
@@ -125,7 +213,7 @@ const fields: Record<string, string[]> = {
   Customer: ["name", "phone"],
   Repayment: ["contact", "amount", "note"],
   Expense: ["note", "amount"],
-  employee: ["id", "role", "pin"],
+  employee: ["name", "id", "role", "pin"],
   settings: ["store", "pan", "footer", "rate"],
 };
 const labels: Record<string, string> = {
@@ -254,6 +342,14 @@ async function excel(d: State) {
 function App() {
   const navFade = useScrollFade();
   const [data, set] = useState<State | null>(),
+    [registration, setRegistration] = useState({
+      available: false,
+      demo: false,
+    }),
+    [authError, setAuthError] = useState(""),
+    [authNotice, setAuthNotice] = useState(""),
+    [registeredId, setRegisteredId] = useState(""),
+    [authBusy, setAuthBusy] = useState(false),
     [page, go] = useState("Dashboard"),
     [dark, theme] = useState(localStorage.theme === "dark"),
     [mini, toggle] = useState(false),
@@ -261,15 +357,25 @@ function App() {
     [record, view] = useState<Receipt>(),
     [preset, pre] = useState(""),
     [filter, filterBy] = useState("All"),
+    [salesPeriod, setSalesPeriod] = useState<SalesPeriod>("All time"),
     [query, search] = useState(""),
     [busy, lock] = useState(false);
   async function refresh(state?: State) {
     set(state || (await api("state")));
   }
   useEffect(() => {
-    api<State | null>("session")
-      .then(set)
-      .catch(() => set(null));
+    Promise.all([
+      api<State | null>("session"),
+      api<typeof registration>("registration"),
+    ])
+      .then(([session, status]) => {
+        setRegistration(status);
+        set(session);
+      })
+      .catch(() => {
+        setAuthError("Could not reach the store. Reload the page to try again.");
+        set(null);
+      });
     window.onunhandledrejection = (e) => {
       notify(e.reason.message);
       if (e.reason.message === "Sign in") {
@@ -286,8 +392,37 @@ function App() {
   useEffect(() => {
     search("");
     filterBy("All");
+    setSalesPeriod("All time");
     window.scrollTo(0, 0);
   }, [page]);
+  async function authenticate(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (authBusy) return;
+    const values = Object.fromEntries(new FormData(e.currentTarget));
+    setAuthBusy(true);
+    setAuthError("");
+    setAuthNotice("");
+    try {
+      if (registration.available) {
+        await api("register", values);
+        setRegisteredId(String(values.id).trim().toLowerCase());
+        setRegistration({ available: false, demo: false });
+        setAuthNotice("Store registered. Sign in with your account ID and PIN.");
+      } else {
+        set(await api("login", values));
+        toggle(false);
+        go("Dashboard");
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Please try again.";
+      setAuthError(message);
+      if (message === "Store registration is closed") {
+        setRegistration({ available: false, demo: false });
+      }
+    } finally {
+      setAuthBusy(false);
+    }
+  }
   const message = <Toaster theme={dark ? "dark" : "light"} />;
   if (data === undefined) return <Skeleton className="skeleton" />;
   if (!data)
@@ -299,59 +434,100 @@ function App() {
           aria-label="Change theme"
           onClick={() => theme(!dark)}
         >
-          {dark ? <Sun /> : <Moon />}
+          {dark ? <RiSunLine aria-hidden /> : <RiMoonLine aria-hidden />}
         </Button>
         <Card>
           {brand}
-          <p>Smarter Sales. Simpler Management.</p>
-          <h1>Sign in</h1>
-          <p>Use your store account to open the register</p>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              set(
-                await api(
-                  "login",
-                  Object.fromEntries(new FormData(e.currentTarget)),
-                ),
-              );
-              toggle(false);
-              go("Dashboard");
-            }}
-          >
-            <Label data-slot="label">
-              Account ID
-              <Input
-                name="id"
-                required
-                defaultValue="admin"
-                autoComplete="username"
-              />
-            </Label>
-            <Label data-slot="label">
-              PIN
-              <Input
-                name="pin"
-                required
+          <h1>{registration.available ? "Register your store" : "Sign in"}</h1>
+          <p>
+            {registration.available
+              ? "Create your store and its administrator account."
+              : "Open the register with your store account"}
+          </p>
+          <form key={String(registration.available)} onSubmit={authenticate}>
+            {registration.available && (
+              <>
+                <AccountInput
+                  name="store"
+                  label="Store name"
+                  autoComplete="organization"
+                  maxLength={100}
+                  isRequired
+                />
+                <AccountInput
+                  name="name"
+                  label="Your name"
+                  autoComplete="name"
+                  maxLength={100}
+                  isRequired
+                />
+              </>
+            )}
+            <AccountInput
+              name="id"
+              label="Account ID"
+              isRequired
+              maxLength={30}
+              defaultValue={registration.demo ? "admin" : registeredId}
+              autoComplete="username"
+              pattern="[a-zA-Z0-9_\-]{3,30}"
+              hint={
+                registration.available
+                  ? "3–30 letters, digits, underscores or hyphens"
+                  : undefined
+              }
+            />
+            <AccountInput
+              name="pin"
+              label="PIN"
+              isRequired
+              type="password"
+              inputMode="numeric"
+              maxLength={12}
+              pattern={registration.available ? "[0-9]{6,12}" : "[0-9]{4,12}"}
+              autoComplete={registration.available ? "new-password" : "current-password"}
+              placeholder="Enter your PIN"
+              hint={registration.available ? "6–12 digits" : undefined}
+            />
+            {registration.available && (
+              <AccountInput
+                name="confirmPin"
+                label="Confirm PIN"
+                isRequired
                 type="password"
                 inputMode="numeric"
-                autoComplete="current-password"
-                placeholder="Enter your PIN"
+                maxLength={12}
+                pattern="[0-9]{6,12}"
+                autoComplete="new-password"
               />
-            </Label>
-            <Button>Sign in</Button>
+            )}
+            {authError && (
+              <p role="alert" className="text-body-2-regular text-text-error-primary">
+                {authError}
+              </p>
+            )}
+            {authNotice && (
+              <p role="status" className="text-body-2-regular text-text-secondary">
+                {authNotice}
+              </p>
+            )}
+            <BoardButton type="submit" disabled={authBusy}>
+              {registration.available ? "Register store" : "Sign in"}
+            </BoardButton>
           </form>
-          <div className="credentials">
-            <p>Demo accounts</p>
-            <div className="row">
-              <span>admin</span>
-              <code>2468</code>
+          {registration.demo && (
+            <div className="credentials">
+              <p>Demo accounts</p>
+              <div className="row">
+                <span>admin</span>
+                <code>2468</code>
+              </div>
+              <div className="row">
+                <span>cashier</span>
+                <code>1357</code>
+              </div>
             </div>
-            <div className="row">
-              <span>cashier</span>
-              <code>1357</code>
-            </div>
-          </div>
+          )}
           {message}
         </Card>
         <SampleReceipt />
@@ -421,6 +597,15 @@ function App() {
   const accepts = (status: string) => active === "All" || active === status;
   const matches = (...values: unknown[]) =>
     values.join(" ").toLowerCase().includes(query.toLowerCase());
+  const salesRange = page === "Sales" ? salesDateRange(salesPeriod) : null;
+  let periodSales = d.sales;
+  if (salesRange) {
+    const { from, to } = salesRange;
+    periodSales = d.sales.filter(({ created }) => {
+      const saleDay = day(created);
+      return saleDay >= from && saleDay <= to;
+    });
+  }
   return (
     <div
       className={cx("shell bg-background-secondary-default", mini && "mini")}
@@ -510,6 +695,7 @@ function App() {
           <div className="flex items-center gap-2">
             <BoardButton
               variant="ghost"
+              className="workspace-icon"
               iconOnly
               leadingIcon={RiLayoutLeftLine}
               aria-label="Toggle navigation"
@@ -533,7 +719,11 @@ function App() {
             </time>
             <BoardButton
               leadingIcon={RiAddLine}
-              className="shrink-0 px-3"
+              variant={page === "Dashboard" ? "primary" : "secondary"}
+              className={cx(
+                "shrink-0 px-3",
+                page === "Dashboard" && "workspace-primary",
+              )}
               onClick={() => {
                 go("Point of sale");
                 if (innerWidth <= 850) toggle(false);
@@ -548,6 +738,7 @@ function App() {
                   buttonStyles.variant.ghost,
                   buttonStyles.size.medium,
                   buttonStyles.iconOnlySize.medium,
+                  "workspace-icon",
                 )}
                 aria-label="Change theme"
                 onPress={() => theme(!dark)}
@@ -622,7 +813,7 @@ function App() {
                             "Edit settings"
                           ) : (
                             <>
-                              <Plus />
+                              <RiAddLine aria-hidden />
                               Add {action.toLowerCase()}
                             </>
                           )}
@@ -642,7 +833,37 @@ function App() {
                       )}
                     </div>
                   </div>
-                  <LedgerSummary page={page} data={d} />
+                  {page === "Sales" && (
+                    <div
+                      role="group"
+                      aria-label="Filter sales by date"
+                      className="mb-4 flex flex-wrap items-center gap-2"
+                    >
+                      {salesPeriods.map((period) => (
+                        <BoardButton
+                          key={period}
+                          size="small"
+                          variant={
+                            salesPeriod === period ? "primary" : "secondary"
+                          }
+                          aria-pressed={salesPeriod === period}
+                          onClick={() => setSalesPeriod(period)}
+                        >
+                          {period}
+                        </BoardButton>
+                      ))}
+                      <SalesDatePicker
+                        value={
+                          typeof salesPeriod === "string" ? null : salesPeriod
+                        }
+                        onApply={(range) => setSalesPeriod(range ?? "All time")}
+                      />
+                    </div>
+                  )}
+                  <LedgerSummary
+                    page={page}
+                    data={salesRange ? { ...d, sales: periodSales } : d}
+                  />
                   <Card className="ledger-book">
                     {options && (
                       <div className="ledger-tools">
@@ -674,7 +895,7 @@ function App() {
                           "Status",
                           "Actions",
                         ]}
-                        rows={d.sales
+                        rows={periodSales
                           .filter(
                             (x) =>
                               accepts(
@@ -740,17 +961,18 @@ function App() {
                               title(p),
                               p.category,
                               money(p.price),
-                              <Chip
-                                color={
+                              <span
+                                className="ledger-status-text"
+                                data-state={
                                   p.stock === 0
-                                    ? "rose"
+                                    ? "return"
                                     : p.stock <= 5
-                                      ? "yellow"
-                                      : "neutral"
+                                      ? "credit"
+                                      : undefined
                                 }
                               >
                                 {p.stock} {p.unit}
-                              </Chip>,
+                              </span>,
                               admin && (
                                 <>
                                   <Button
@@ -859,9 +1081,9 @@ function App() {
                           x.id,
                           <Identity name={x.name} />,
                           x.role,
-                          <Chip color={x.active ? "lime" : "neutral"}>
+                          <span className="ledger-status-text">
                             {x.active ? "Active" : "Inactive"}
-                          </Chip>,
+                          </span>,
                           <Button
                             variant="ghost"
                             onClick={() => open("Edit employee", x.id)}
@@ -1080,7 +1302,7 @@ function App() {
                             <NativeSelect
                               name={k}
                               required
-                              defaultValue={preset || ""}
+                              defaultValue={k === "role" ? "Cashier" : preset || ""}
                             >
                               <option value="">Select</option>
                               {choices.map((c) => (

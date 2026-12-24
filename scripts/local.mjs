@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
+import { Client } from "pg";
 const dir = ".localpg",
   data = dir + "/data",
   pw = dir + "/password";
@@ -47,10 +48,44 @@ if (!existsSync(data + "/postmaster.pid"))
   );
 process.env.TILL_PG = "1";
 process.env.SEED ??= "1";
-process.env.DATABASE_URL =
-  "postgresql://tillpilot:" +
-  readFileSync(pw, "utf8").trim() +
-  "@127.0.0.1:55482/" +
-  (process.env.TILL_DB || "postgres");
+const test = task === "test";
+const store = task === "store";
+const database = test
+  ? "tillpilot_test_" + randomUUID().replaceAll("-", "")
+  : process.env.TILL_DB || (store ? "tillpilot_store" : "postgres");
+const connection = new URL("postgresql://tillpilot@127.0.0.1:55482/postgres");
+connection.password = readFileSync(pw, "utf8").trim();
+const target = new URL(connection);
+target.pathname = "/" + database;
+process.env.DATABASE_URL = target.href;
+
+if (store || test) {
+  if (!/^tillpilot_[a-z0-9_]{1,53}$/.test(database))
+    throw Error("Use a database name starting with tillpilot_");
+  process.env.TILL_DEMO = "0";
+  if (store) process.env.PORT ??= "4318";
+  const admin = new Client({ connectionString: connection.href });
+  await admin.connect();
+  try {
+    const { rowCount } = await admin.query(
+      "SELECT 1 FROM pg_database WHERE datname=$1",
+      [database],
+    );
+    if (!rowCount) await admin.query(`CREATE DATABASE "${database}"`);
+    if (test) {
+      try {
+        execFileSync(process.execPath, ["tests/registration.mjs"], {
+          stdio: "inherit",
+          windowsHide: true,
+        });
+      } finally {
+        await admin.query(`DROP DATABASE "${database}" WITH (FORCE)`);
+      }
+    }
+  } finally {
+    await admin.end();
+  }
+}
+
 if (task === "backup" || task === "restore") await import("./backup.mjs");
-else await import("../server/server.mjs");
+else if (!test) await import("../server/server.mjs");

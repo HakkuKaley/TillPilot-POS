@@ -15,18 +15,10 @@ import {
   RiAddLine as Plus,
   RiSubtractLine as Minus,
   RiPauseLine as Pause,
-  RiShoppingBasket2Line as ShoppingBasket,
   RiLayoutGridLine as LayoutGrid,
   RiListUnordered as List,
 } from "@remixicon/react";
 
-// Stable across catalog edits and independent of product names.
-function categoryTone(category: string) {
-  let hash = 2166136261;
-  for (const char of category.trim().toLowerCase())
-    hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
-  return (hash % 5) + 1;
-}
 function Quantity({
   name,
   qty,
@@ -255,7 +247,7 @@ export function Register({
         <div className="row">
           <h1>Point of sale</h1>
           <small>
-            Scan a SKU or press <kbd>Enter</kbd>
+            SKU + <kbd>Enter</kbd>
           </small>
         </div>
         <div className="catalog-search">
@@ -286,7 +278,11 @@ export function Register({
             onChange={selectView}
           />
         </div>
-        <div className="categories flex flex-wrap gap-1 my-4">
+        <div
+          className="categories my-3 flex flex-wrap gap-1"
+          role="group"
+          aria-label="Product categories"
+        >
           {["", ...new Set(data.products.map((x) => x.category))].map((c) => (
             <Button
               variant="ghost"
@@ -318,11 +314,6 @@ export function Register({
                 const available = Math.max(0, p.stock - ordered);
                 return (
                   <Button
-                    style={
-                      {
-                        "--tone": `var(--color-chart-${categoryTone(p.category)}-active)`,
-                      } as React.CSSProperties
-                    }
                     data-ordered={ordered > 0}
                     title={p.category}
                     variant="ghost"
@@ -389,8 +380,7 @@ export function Register({
             >
               {!lines.length && (
                 <div className="order-empty">
-                  <ShoppingBasket size={32} />
-                  <p>Add products to begin</p>
+                  <p>Scan or select an item to start</p>
                 </div>
               )}
               {lines.map(({ p, qty }) => (

@@ -91,10 +91,11 @@ try {
             await p.waitForTimeout(270);
             await shot(width + "-" + theme + "-" + page);
           }
-          assert.equal(
-            await p.locator(".payment-ring circle").count(),
-            await p.locator(".payment-method").count(),
-          );
+          const paymentMethods = p
+            .getByRole("list", { name: "Payments by method" })
+            .getByRole("listitem");
+          assert.ok((await paymentMethods.count()) > 0);
+          assert.match(await paymentMethods.first().innerText(), /\d+\.\d%/);
           const period = p.getByRole("radiogroup", {
             name: "Reporting period",
           });

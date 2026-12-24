@@ -1,4 +1,3 @@
-import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
 import {
   SegmentedControl,
@@ -15,61 +14,15 @@ import {
   YAxis,
   Tooltip,
 } from "recharts";
-import {
-  RiArrowRightLine,
-  RiWallet3Line,
-  RiReceiptLine,
-  RiLineChartLine,
-  RiBox3Line,
-} from "@remixicon/react";
+import { RiArrowRightLine } from "@remixicon/react";
 import { type State, sum, money, day, title, date } from "./model";
-const metricIcons = [RiWallet3Line, RiReceiptLine, RiLineChartLine, RiBox3Line];
 const periods = [7, 14, 30];
 const panel =
   "min-w-0 rounded-3xl border border-border-button-default bg-background-primary-default p-4 sm:p-6";
 const sectionTitle = "text-title-3-semibold text-text-primary";
 const muted = "text-body-2-regular text-text-secondary";
-const chartColors = [1, 4, 3, 5, 2].map(
-  (index) => `var(--color-chart-${index}-active)`,
-);
-const seriesColor = (index: number) => chartColors[index % chartColors.length];
-
-function MetricIcon({ index }: { index: number }) {
-  const Icon = metricIcons[index];
-  return <Icon className="size-5" aria-hidden="true" />;
-}
-function PaymentRing({ values, total }: { values: number[]; total: number }) {
-  if (!total) return null;
-  return (
-    <svg
-      className="payment-ring size-12 shrink-0"
-      aria-hidden="true"
-      viewBox="0 0 40 40"
-    >
-      {values.map((value, i) => {
-        const share = (value * 100) / total;
-        const start =
-          (values.slice(0, i).reduce((a, b) => a + b, 0) * 100) / total;
-        return (
-          <circle
-            key={i}
-            cx="20"
-            cy="20"
-            r="16"
-            pathLength="100"
-            fill="none"
-            strokeWidth="6"
-            stroke={seriesColor(i)}
-            strokeDasharray={
-              Math.max(share - Math.min(1, share / 4), 0) + " 100"
-            }
-            strokeDashoffset={-start}
-          />
-        );
-      })}
-    </svg>
-  );
-}
+const quietAction =
+  "bg-transparent text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary";
 export function Dashboard({
   data,
   go,
@@ -127,7 +80,7 @@ export function Dashboard({
           signDisplay: "exceptZero",
           maximumFractionDigits: 1,
         }) + "%"
-      : "—";
+      : null;
   const average = Math.round(total / (valid.length || 1));
   const metrics = [
     ["Net sales", money(total), change(total, priorTotal), "Sales"],
@@ -169,54 +122,40 @@ export function Dashboard({
           ))}
         </SegmentedControl>
       </div>
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-border-button-default bg-separator-border xl:grid-cols-[1.25fr_1fr_1fr_1fr]">
         {metrics.map(([label, value, delta, page], i) => (
           <Button
             variant="ghost"
-            className={cx(
-              panel,
-              "h-auto min-h-28 justify-start overflow-hidden text-start hover:border-border-button-hover hover:bg-background-secondary-hover [&>span]:min-w-0 [&>span]:shrink",
-              i === 0 && "bg-background-secondary-default",
-            )}
+            className="h-auto min-h-24 min-w-0 items-start justify-start rounded-none bg-background-primary-default p-4 text-start hover:bg-background-secondary-hover focus-visible:ring-inset sm:p-6 [&>span]:min-w-0 [&>span]:shrink"
             key={label}
             onClick={() => go(page)}
           >
-            <span className="grid gap-2 whitespace-normal">
-              <span className="flex items-center gap-2 text-caption-1-semibold text-text-secondary">
-                <MetricIcon index={i} />
+            <span className="grid gap-1 whitespace-normal">
+              <span className="text-body-2-medium text-text-secondary">
                 {label}
               </span>
-              <strong className="text-title-3-semibold sm:text-title-2-medium text-text-primary tabular-nums wrap-anywhere">
+              <strong
+                className={cx(
+                  "text-title-3-semibold text-text-primary tabular-nums wrap-anywhere",
+                  i === 0 &&
+                    "text-(color:--workspace-accent-ink) sm:text-title-2-medium",
+                )}
+              >
                 {value}
               </strong>
-              <small className={muted}>
-                {i === 3 ? (
-                  delta
-                ) : delta === "—" ? (
-                  [
-                    "After returns",
-                    payments.length +
-                      " payment " +
-                      (payments.length === 1 ? "method" : "methods"),
-                    "Per transaction",
-                  ][i]
-                ) : (
-                  <>
-                    <Chip
-                      color={
-                        delta.startsWith("+")
-                          ? "lime"
-                          : delta.startsWith("-")
-                            ? "rose"
-                            : "neutral"
-                      }
-                    >
-                      {delta}
-                    </Chip>{" "}
-                    vs prior {period} days
-                  </>
-                )}
-              </small>
+              <span className="text-caption-1-medium text-text-secondary">
+                {i === 3
+                  ? delta
+                  : delta === null
+                    ? [
+                        "After returns",
+                        payments.length === 1
+                          ? "1 payment method"
+                          : `${payments.length} payment methods`,
+                        "Per transaction",
+                      ][i]
+                    : `${delta} vs prior ${period} days`}
+              </span>
             </span>
           </Button>
         ))}
@@ -230,37 +169,27 @@ export function Dashboard({
             </div>
             <div className="flex gap-3">
               <span className="flex items-center gap-1 text-caption-1-semibold text-text-secondary">
-                <span className="size-2 rounded-full bg-chart-1-active" />
-                Current
+                <span className="h-0.5 w-3 bg-(--workspace-chart-line)" />
+                Selected period
               </span>
               {prior.length > 0 && (
                 <span className="flex items-center gap-1 text-caption-1-semibold text-text-secondary">
-                  <span className="size-2 rounded-full bg-chart-4-active" />
+                  <span className="w-3 border-t border-dashed border-foreground-icon-tertiary" />
                   Previous
                 </span>
               )}
             </div>
           </div>
-          <div className="plot mt-4">
+          <div className="plot mt-4 sm:min-h-72">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
                 data={series}
                 margin={{ top: 12, right: 20, left: 0, bottom: 4 }}
               >
-                <defs>
-                  <linearGradient id="inkFill" x1="0" x2="0" y1="0" y2="1">
-                    <stop stopColor="var(--color-chart-1)" stopOpacity=".28" />
-                    <stop
-                      offset="1"
-                      stopColor="var(--color-chart-1)"
-                      stopOpacity=".01"
-                    />
-                  </linearGradient>
-                </defs>
                 <CartesianGrid
                   vertical={false}
                   stroke="var(--color-separator-border)"
-                  strokeDasharray="2 4"
+                  strokeDasharray="3 4"
                 />
                 <XAxis
                   dataKey="day"
@@ -274,7 +203,7 @@ export function Dashboard({
                   axisLine={false}
                   tickLine={false}
                   tickMargin={8}
-                  width={52}
+                  width={40}
                   tickFormatter={(v) =>
                     Number(v).toLocaleString("en", {
                       notation: "compact",
@@ -284,7 +213,7 @@ export function Dashboard({
                 />
                 <Tooltip
                   cursor={{
-                    stroke: "var(--color-chart-1-active)",
+                    stroke: "var(--workspace-chart-line)",
                     strokeDasharray: "3 3",
                   }}
                   itemStyle={{ color: "var(--color-text-primary)" }}
@@ -301,7 +230,7 @@ export function Dashboard({
                     type="monotone"
                     dataKey="previous"
                     name="Previous period"
-                    stroke="var(--color-chart-4-active)"
+                    stroke="var(--color-foreground-icon-tertiary)"
                     strokeDasharray="5 4"
                     fill="none"
                     strokeWidth={2}
@@ -312,13 +241,13 @@ export function Dashboard({
                   type="monotone"
                   dataKey="sales"
                   name="Net sales"
-                  stroke="var(--color-chart-1-active)"
-                  strokeWidth={2.5}
-                  fill="url(#inkFill)"
+                  stroke="var(--workspace-chart-line)"
+                  strokeWidth={2}
+                  fill="none"
                   dot={
                     period === 7
                       ? {
-                          r: 3,
+                          r: 2.5,
                           strokeWidth: 2,
                           fill: "var(--color-background-primary-default)",
                         }
@@ -332,73 +261,85 @@ export function Dashboard({
           </div>
         </section>
         <section className={cx(panel, "grid gap-4 self-stretch content-start")}>
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className={sectionTitle}>Payment mix</h2>
-              <p className={muted}>Share of net sales</p>
-            </div>
-            <PaymentRing values={payments.map((x) => x.value)} total={total} />
+          <div>
+            <h2 className={sectionTitle}>Payment mix</h2>
+            <p className={muted}>Share of net sales</p>
           </div>
-          <div className="grid gap-3">
-            {payments.map((x, i) => (
-              <div key={x.name} className="payment-method grid gap-1">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                  <b className="text-body-medium text-text-primary">{x.name}</b>
-                  <span className={cx(muted, "tabular-nums")}>
-                    {money(x.value)} ·{" "}
-                    {((x.value * 100) / (total || 1)).toFixed(1)}%
-                  </span>
-                </div>
-                <div className="h-1.5 rounded-full bg-background-tertiary-default">
+          <ul aria-label="Payments by method" className="grid gap-3">
+            {payments.map(({ name, value }) => {
+              const share = total ? (value / total) * 100 : 0;
+              return (
+                <li key={name} className="payment-method grid gap-1">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-2">
+                    <span className="text-body-2-medium text-text-primary">
+                      {name}
+                    </span>
+                    <span className="text-body-2-regular text-text-secondary tabular-nums">
+                      {money(value)}
+                    </span>
+                    <span className="w-12 text-end text-caption-1-medium text-text-secondary tabular-nums">
+                      {share.toFixed(1)}%
+                    </span>
+                  </div>
                   <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: (x.value * 100) / (total || 1) + "%",
-                      background: seriesColor(i),
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
+                    className="h-1 bg-background-secondary-default"
+                    aria-hidden="true"
+                  >
+                    <div
+                      className="h-full bg-status-cyan-text"
+                      style={{ width: `${share}%` }}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
           {!payments.length && <p className={muted}>No sales in this period</p>}
         </section>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2 sm:gap-6">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] sm:gap-6">
         <section className={panel}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className={sectionTitle}>Recent sales</h2>
             <Button
               size="small"
               variant="ghost"
+              className={quietAction}
               trailingIcon={RiArrowRightLine}
               onClick={() => go("Sales")}
             >
-              View all
+              All sales
             </Button>
           </div>
-          <div className="mt-2">
+          <div className="mt-2 border-b border-dashed border-separator-border">
             {data.sales.slice(0, 5).map((s) => (
               <Button
                 variant="ghost"
                 key={s.id}
-                className="h-auto w-full justify-start rounded-none border-x-0 border-b-0 border-t border-separator-border bg-transparent px-0 py-2 text-start hover:bg-background-secondary-hover [&>span]:w-full"
+                className="h-auto w-full justify-start rounded-none border-x-0 border-b-0 border-t border-dashed border-separator-border bg-transparent px-0 py-3 text-start hover:bg-background-secondary-hover [&>span]:w-full"
                 onClick={() => receipt(s.id)}
               >
                 <span className="flex w-full items-center justify-between gap-2 whitespace-normal">
                   <span className="grid">
-                    <b className="text-body-medium text-text-primary">
+                    <b className="font-mono text-body-2-medium text-text-primary">
                       #{s.id.slice(0, 6)}
                     </b>
                     <small className={muted}>{date(s.created)}</small>
                   </span>
-                  <span className="grid justify-items-end gap-1">
+                  <span className="grid justify-items-end">
                     <b className="text-body-medium text-text-primary tabular-nums">
                       {money(s.total)}
                     </b>
-                    <Chip color={s.refunded ? "rose" : "neutral"}>
+                    <span
+                      className={cx(
+                        "text-caption-1-medium",
+                        s.refunded
+                          ? "text-text-error-primary"
+                          : "text-text-secondary",
+                      )}
+                    >
                       {s.refunded ? "Refunded" : s.method}
-                    </Chip>
+                    </span>
                   </span>
                 </span>
               </Button>
@@ -412,10 +353,11 @@ export function Dashboard({
             <Button
               size="small"
               variant="ghost"
+              className={quietAction}
               trailingIcon={RiArrowRightLine}
               onClick={() => go("Inventory")}
             >
-              Inventory
+              Open inventory
             </Button>
           </div>
           <ul className="mt-2">
@@ -427,9 +369,14 @@ export function Dashboard({
                 <span className="text-body-medium text-text-primary">
                   {title(p)}
                 </span>
-                <Chip className="shrink-0" color={p.stock ? "yellow" : "rose"}>
+                <span
+                  className={cx(
+                    "shrink-0 text-body-2-medium tabular-nums",
+                    p.stock ? "text-text-secondary" : "text-text-error-primary",
+                  )}
+                >
                   {p.stock ? `${p.stock} ${p.unit}` : "Sold out"}
-                </Chip>
+                </span>
               </li>
             ))}
           </ul>
